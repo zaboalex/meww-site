@@ -142,6 +142,17 @@ async function checkLayout(page, name, width, label = '') {
   }
 }
 
+// Chrome repeats the image past 16384px, so tall pages are saved in slices.
+async function shoot(page, file, width) {
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  const slice = 12000;
+  if (height <= slice) return page.screenshot({ path: `${file}.png`, fullPage: true });
+  for (let y = 0, n = 1; y < height; y += slice, n++) {
+    const clip = { x: 0, y, width, height: Math.min(slice, height - y) };
+    await page.screenshot({ path: `${file}-part${n}.png`, fullPage: true, clip });
+  }
+}
+
 const external = new Map();
 function checkLink(name, link, origin) {
   const { raw, abs, placeholder } = link;
@@ -232,7 +243,7 @@ async function run() {
           });
           await page.waitForTimeout(2500);
           await checkLayout(page, name, width);
-          await page.screenshot({ path: path.join(out, `${name}-${width}.png`), fullPage: true });
+          await shoot(page, path.join(out, `${name}-${width}`), width);
           if (width === WIDTHS[0].width) {
             const links = await page.evaluate(() => [
               ...[...document.querySelectorAll('a[href], area[href], link[href]:not([rel~="preconnect"]):not([rel~="dns-prefetch"])')]
@@ -253,7 +264,7 @@ async function run() {
             const lang = await page.evaluate(() => document.documentElement.lang);
             if (lang !== 'fr') add(failures, name, width, `language button did not switch to French (lang is "${lang}")`);
             await checkLayout(page, name, width, ' (French)');
-            await page.screenshot({ path: path.join(out, `${name}-${width}-fr.png`), fullPage: true });
+            await shoot(page, path.join(out, `${name}-${width}-fr`), width);
           }
         } catch (e) {
           add(failures, name, width, `check stopped: ${e.message.split('\n')[0]}`);
