@@ -416,6 +416,9 @@ footer {
   color: var(--grey);
 }
 
+/* Keep the wide glows from stretching the page on phones. */
+.hero, .emblem { overflow-x: clip; }
+
 @media (max-width: 900px) {
   nav { padding: 24px 28px; }
   .breadcrumb { padding: 110px 28px 0; }
